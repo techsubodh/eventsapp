@@ -93,6 +93,7 @@ docker run -d -p 8080:8080 -e SERVER='http://localhost:8082' --network="host" ev
 ○ docker ps -a
 ○ docker stop <ContainerID>
 ○ docker rm <ContainerID> --force
+○ docker container prune -f
 ```
 # Lab 4 - Using Docker Hub Container Registry
 ## build docker image using my id 
@@ -241,3 +242,36 @@ a port forward to be able to test the app
 ```
 ○  minikube tunnel & kubectl port-forward service/supermario-svc 8080:80
 ```
+
+
+# How to Stop the Port Forward
+● In the terminal window running the port forward, press CTRL+C to stop it
+● Then run the following command to stop the tunnel:
+pkill -f "minikube tunnel"
+
+# Investigating the Pod
+● Switch back to the terminal that is not running the port forward
+● View the pod logs
+kubectl logs supermario-pod
+● Perform a directory listing of the pod’s WORKDIR
+kubectl exec supermario-pod -- ls -l
+● Open a bash session inside the pod
+kubectl exec -i -t supermario-pod -- /bin/bash
+● Inside the bash session, try to access a site on the internet
+curl http://cheat.sh
+● Inside the bash session, view running processes in the container
+ps ax
+● Exit the bash session
+exit
+
+# Clean Up
+● Delete the pod
+kubectl delete pod supermario-pod
+kubectl get pods
+● The pod should terminate (it may take a few seconds to delete)
+● Delete the service
+kubectl delete service supermario-svc
+kubectl get svc
+● The supermario-svc service should now be deleted
+○ The Kubernetes service should still be running—that is required by
+Kubernetes
