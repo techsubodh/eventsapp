@@ -64,27 +64,180 @@ RUN npm install
 CMD ["node", "server.js"]
 
 ## Events app api and website build
+```
 cd /workspaces/eventsapp/events-api/
 docker build . -t events-api:v1.0
 
 cd /workspaces/eventsapp/events-website/
 docker build . -t events-website:v1.0
-
-## View docker image @techsubodh ➜ /workspaces/eventsapp/events-website (main) $ docker images
+```
+## View docker image @techsubodh ➜ 
+```
+/workspaces/eventsapp/events-website (main) $ docker images
+```
                                                                                                                            
 IMAGE                 ID             DISK USAGE   CONTENT SIZE   EXTRA
 events-api:v1.0       53d0f1a0419a        466MB          110MB        
 events-website:v1.0   3de26db43bf1        472MB          109MB   
 
 ## run docker image 
-
+```
 docker run -d -p 8082:8082 events-api:v1.0
 
 docker run -d -p 8080:8080 -e SERVER='http://localhost:8082' --network="host" events-website:v1.0
+```
 
 ## Docker other command
-
+```
 ○ docker images
 ○ docker ps -a
 ○ docker stop <ContainerID>
 ○ docker rm <ContainerID> --force
+```
+# Lab 4 - Using Docker Hub Container Registry
+## build docker image using my id 
+```
+cd /workspaces/eventsapp/events-api/
+docker build -t dockersubodhpit/events-api:v1.0 .
+
+cd /workspaces/eventsapp/events-website/
+docker build -t dockersubodhpit/events-website:v1.0 .
+```
+## From a terminal, authenticate to Docker Hub with:
+docker login -u dockersubodhpit
+○ Provide your Docker Hub password when prompted
+## Push the containers to Docker Hub with:
+```
+docker push dockersubodhpit/events-api:v1.0
+docker push dockersubodhpit/events-website:v1.0
+```
+## Reload the browser logged into Docker Hub and verify the images were
+pushed
+## Remove All Local Containers
+○ List all Docker processes with: docker ps -a
+○ Stop and remove all Docker processes:
+```
+docker stop <container_id>
+docker rm <container_id>
+```
+
+# Running the Containers from the Registry
+
+● Run the case study directly from the container registry
+○ The Docker run commands are the same as the last lab except the image
+name contains your docker hub ID
+```
+docker run -d -p 8082:8082 dockersubodhpit/events-api:v1.0
+docker run -d -p 8080:8080 -e SERVER='http://localhost:8082' --network="host" \
+dockersubodhpit/events-website:v1.0
+```
+
+## Creating Another Version
+From the events-website folder, run the following commands:
+```
+docker build -t dockersubodhpit/events-website:v2.0 .
+docker push dockersubodhpit/events-website:v2.0
+```
+
+## run version 2 app
+```
+docker run -d -p 8080:8080 -e SERVER='http://localhost:8082' --network="host" \
+dockersubodhpit/events-website:v2.0
+```
+
+# Creating Kubernetes Clusters
+● You will be using Minikube to run your Kubernetes cluster
+○ Minikube is already installed in the codespaces environment
+● In the terminal, start the Kubernetes cluster with:
+```
+sudo iptables-legacy -P FORWARD ACCEPT
+minikube start
+```
+## Explanation of command
+
+- `sudo runs` the command with root privileges.
+- `iptables-legacy` is the legacy implementation/backend of iptables. It is used explicitly instead of the system’s default iptables, which might use the newer nftables backend.
+- `-P` means set the default policy for a chain.
+- `FORWARD` is the iptables chain used for packets being routed through the machine from one network interface to another.
+- `ACCEPT` sets that chain’s default policy to accept packets.
+
+So, this command changes the fallback behavior of the FORWARD chain to allow forwarded packets.
+Together, the commands first loosen the host’s packet-forwarding policy, then start Minikube. The forwarding-policy change helps Kubernetes/Minikube containers and virtual networks route traffic through the host, especially on systems where the legacy iptables backend is required.
+
+## check minikeube status 
+```
+minikube status
+```
+**Display**
+```
+minikube
+type: Control Plane
+host: Running
+kubelet: Running
+apiserver: Running
+kubeconfig: Configured
+```
+
+# Lab 6- Testing kubectl Cluster Access
+
+● Open your codespace if it has closed
+● Verify minikube is running with: minikube status
+○ If it is not, start minikube: minikube start
+● Test the access to your cluster by using kubectl commands:
+```
+○ kubectl cluster-info
+```
+■ This will return information about the cluster
+```
+○ kubectl get services 
+```
+■ This should return a single service named Kubernetes
+```
+○ kubectl get nodes
+```
+■ This should return a single minikube node
+```
+○ kubectl get pods
+```
+■ This should not return any pods
+
+# Deploying a Pod with kubectl
+From the terminal, make a new folder
+```
+cd /workspaces/eventsapp/
+mkdir kubernetes-config
+```
+
+● Run the following commands:
+```
+kubectl apply -f kubernetes-config/mario-pod.
+yaml
+kubectl get pods
+```
+● You should see the following output:
+```
+NAME             READY   STATUS              RESTARTS   AGE
+supermario-pod   0/1     ContainerCreating   0          17s
+```
+● Run the following command to get more details on the pod:
+```
+kubectl describe pod supermario-pod
+
+```
+# Exposing a Pod
+Execute the following single command to expose the pod on port 80:
+```
+kubectl expose pod supermario-pod --type=LoadBalancer \
+--name=supermario-svc --port=80 --target-port=8080
+```
+Verify the load balancer service was created:
+```kubectl get service```
+○ Notice the name of the service is supermario-svc
+# Testing the Application
+● If Minikube was running on a local system, you could test the app locally
+○ Since you are running it on a remote environment (codespaces), you must create
+a port forward to be able to test the app
+● Open a new terminal (+ button) and run the following command:
+```
+○  minikube tunnel & kubectl port-forward service/supermario-svc 8080:80
+```
