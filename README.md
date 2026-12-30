@@ -403,3 +403,153 @@ kubectl get service
 pkill -f "minikube tunnel"
 ● There is no need to clean up the deployments, services, or pods
 ○ Leave them running on your cluster
+
+# Lab:Adding Resource Requests and Limits, and Autoscaling
+## Introduction
+● In this lab, you will deploy a simple Node.js demo container to demonstrate resource limits and scaling
+○ The events app case study will not be used
+## Kubernetes Metrics Server
+● The Kubernetes Metrics Server collects resource usage metrics (CPU and
+memory) from nodes and pods exposes them via the Metrics API
+○ Required for features like Horizontal Pod Autoscaling (HPA)
+● Minikube does not have a metrics server by default but is available as an
+add-on
+● Run the following command to enable the metrics server
+ ```minikube addons enable metrics-server``
+
+## Open the Deployment Example HPA-demo
+● In your codespaces terminal, change into the HPA-demo folder
+cd /workspaces/eventsapp/HPA-demo/
+○ This folder was created when the Git repo was pulled earlier in the
+course
+● Open the deployment.yaml file in the editor and answer the questions
+on the following slide
+
+## Deploying the deployment.yaml
+● Deploy the deployment:
+kubectl apply -f deployment.yaml
+● Verify it was deployed and wait for all replicas to be ready:
+kubectl get deployments
+kubectl get pods
+● View the current resource usage for each pod:
+   ```
+   kubectl top pods
+
+   NAME                          CPU(cores)   MEMORY(bytes)   
+   events-api-79db4bd679-zndxt   1m           51Mi            
+   events-web-69d9dd59c8-dtjkb   1m           58Mi         
+   ```
+
+## Deploying the autoscale.yaml
+● Deploy the horizontal pod autoscaler (HPA):
+kubectl apply -f autoscale.yaml
+● Verify it was deployed and wait for the target % to be known:
+   ```
+   kubectl get hpa
+
+   NAME                REFERENCE                  TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+   autoscale-app-hpa   Deployment/autoscale-app   cpu: 14%/60%   2         6         2          11s
+   ```
+● View the current resource usage for each pod:
+kubectl top pods
+
+## Creating a Service to Test Autoscaling
+● A service is needed to be able to route traffic to the pods
+○ The service will automatically route traffic to any new pod created by the
+HPA
+● Investigate the service.yaml file in the HPA-demo folder
+○ Ensure you understand it
+● Apply the service.yaml:
+kubectl apply -f service.yaml
+● Open a new terminal (+ button) and create the port forward and tunnel:
+minikube tunnel & kubectl port-forward service/autoscale-app-svc 8080:80
+
+## Creating a Service to Test Autoscaling
+● Try reloading the page
+○ You may notice the page does not
+load instantly; it takes a second
+or so to load
+● This application contains logic to
+cause it to utilize CPU resources
+○ It is written in Node.js and we will now investigate the code
+● Switch back to the first terminal session and view the service
+kubectl get service
+● Record the External IP of the autoscale-app-svc service
+○ You will need it several times in this lab
+
+## Investigating the Demo App
+● Retrieve the list of pods:
+   ```
+   kubectl get pods
+   NAME                             READY   STATUS    RESTARTS      AGE
+   autoscale-app-5d5df59d78-8nrw7   1/1     Running   0             6m35s
+   autoscale-app-5d5df59d78-frsbf   1/1     Running   0             6m35s
+   ```
+○ From the list, copy one of the autoscale-app pod names
+● Exec inside that pod and list the files:
+   ```
+   kubectl exec -i -t autoscale-app-5d5df59d78-8nrw7 -- /bin/bash
+   ls
+   ```
+● View the app.js file
+   ```
+   cat app.js
+   ```
+● Investigate the code and locate the for loop
+○ This loop performs some simple math operations 4,000,000 times
+● When done, exit the pod:
+exit
+
+## Autoscaling the App
+● In a codespaces terminal, run the following command to keep requesting the
+app’s page in a loop:
+```
+while true; do curl https://cuddly-carnival-569jq7q5vr2vxrv-8080.app.github.dev/; done;
+```
+● Open another terminal session (you will have three now) and investigate the
+HPA, and pods using the following commands:
+kubectl get hpa
+kubectl top pods
+kubectl get pods
+● Keep executing these commands and watch for changes
+○ The application should start to scale
+
+## Clean Up
+● Stop the port forward:
+○ In the terminal window running the port forward, press CTRL+C to stop it
+○ Then run the following command to stop the tunnel:
+pkill -f "minikube tunnel"
+● Delete the autoscale demo with the following commands:
+kubectl delete deployment autoscale-app
+kubectl delete hpa autoscale-app-hpa
+kubectl delete service autoscale-app-svc
+
+# Lab 12: Using Helm to Install a Database
+## Configuring Helm
+● In this lab, you will install MariaDB on your cluster with Helm
+
+## Verify Minikube Is Running
+
+● From a codespaces terminal, check if Minikube is still running with:
+minikube status
+● If it is stopped, start it again with:
+minikube start
+
+## Viewing the MariaDB Installation
+● Run the following to view the installation:
+
+@techsubodh ➜ /workspaces/eventsapp (main) $ kubectl get pods
+NAME                          READY   STATUS     RESTARTS       AGE
+database-server-mariadb-0     0/1     Init:0/1   0              35s
+events-api-79db4bd679-zndxt   1/1     Running    2 (109s ago)   5h14m
+events-web-69d9dd59c8-dtjkb   1/1     Running    2 (109s ago)   5h
+@techsubodh ➜ /workspaces/eventsapp (main) $ kubectl get statefulsets
+NAME                      READY   AGE
+database-server-mariadb   0/1     42s
+@techsubodh ➜ /workspaces/eventsapp (main) $ kubectl get service
+NAME                               TYPE           CLUSTER-IP      EXTERNAL-IP     PORT(S)        AGE
+database-server-mariadb            ClusterIP      10.98.43.158    <none>          3306/TCP       55s
+database-server-mariadb-headless   ClusterIP      None            <none>          3306/TCP       55s
+events-api-svc                     ClusterIP      10.110.57.225   <none>          8082/TCP       5h6m
+events-web-svc                     LoadBalancer   10.102.60.183   10.102.60.183   80:30668/TCP   4h59m
+kubernetes                         ClusterIP      10.96.0.1       <none>          443/TCP        5h40m
