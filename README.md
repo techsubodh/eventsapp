@@ -275,3 +275,54 @@ kubectl get svc
 ● The supermario-svc service should now be deleted
 ○ The Kubernetes service should still be running—that is required by
 Kubernetes
+
+# Lab: Creating Kubernetes Deployments
+
+● In this lab, you will be deploying the container images you created earlier
+○ events-api and events-website
+● You need to know the location of these images in Docker Hub
+○ They should be in this form:
+   ○ dockersubodhpit/events-api:v1.0
+   ○ dockersubodhpit/events-website:v1.0
+○ In the kubernetes-config folder, create a new file named
+api-deployment.yaml
+
+## Deploying the api-deployment.yaml
+```
+● Deploy the events-api deployment, run:
+
+   kubectl apply -f api-deployment.yaml
+
+● Verify it was deployed:
+
+   kubectl get deployments
+   kubectl get pods
+
+● You can retrieve more information about a pod (i.e. what node it is on)
+
+   kubectl describe pod <pod-name>
+   
+```
+
+# Lab 08: Creating a ClusterIP and Load Balancer
+```
+minikube status
+minikube start
+// verify your deployments are running:
+kubectl get deploy
+
+If your deployments are not running, change into your kubernetes-config folder and apply the two yaml files:
+
+cd /workspaces/eventsapp/kubernetes-config
+kubectl apply -f api-deployment.yaml
+kubectl apply -f web-deployment.yaml
+
+```
+
+## Creating the api-service.yaml
+```
+> **Note**: In the kubernetes-config folder, create a new file named api-service.yaml
+
+
+```
+
