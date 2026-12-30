@@ -276,10 +276,10 @@ kubectl get svc
 ○ The Kubernetes service should still be running—that is required by
 Kubernetes
 
-# Lab: Creating Kubernetes Deployments
+# Lab 07: Creating Kubernetes Deployments
 
 ● In this lab, you will be deploying the container images you created earlier
-○ events-api and events-website
+   ○ events-api and events-website
 ● You need to know the location of these images in Docker Hub
 ○ They should be in this form:
    ○ dockersubodhpit/events-api:v1.0
@@ -301,8 +301,45 @@ api-deployment.yaml
 ● You can retrieve more information about a pod (i.e. what node it is on)
 
    kubectl describe pod <pod-name>
+   kubectl describe pod events-api-79db4bd679-ss5vc
    
 ```
+
+# Investigating ReplicaSets
+● Kubernetes deployments use ReplicaSets to manage pods
+○ Even if there is only one pod
+● From the list of running pods, copy one of the pod names
+● Try deleting that pod:
+kubectl delete pod <paste pod name here>
+● View the pods again:
+kubectl get pods
+● You should see a new pod was started to replace the deleted one
+
+```
+@techsubodh ➜ /workspaces/eventsapp (main) $ kubectl get pods
+NAME                          READY   STATUS        RESTARTS   AGE
+events-api-79db4bd679-ss5vc   1/1     Terminating   0          14m
+events-api-79db4bd679-zndxt   1/1     Running       0          22s
+events-web-59dc764458-g6twp   1/1     Running       0          5m38s
+```
+
+● Edit the web-deployment.yaml
+○ Change the replicas to 3 and re apply the file:
+kubectl apply -f web-deployment.yaml
+● View the pods again:
+kubectl get pods
+● You should see two new pods were started to make a total of three
+● Edit the web-deployment.yaml and change the replicas back to 2
+```
+events-api-79db4bd679-zndxt   1/1     Running       0          4m38s
+events-web-59dc764458-5llkg   1/1     Terminating   0          2m17s
+events-web-59dc764458-g6twp   1/1     Running       0          9m54s
+events-web-59dc764458-gx5hh   1/1     Running       0          2m17s
+```
+○ Apply the file:
+kubectl apply -f web-deployment.yaml
+● View the pods again:
+kubectl get pods
 
 # Lab 08: Creating a ClusterIP and Load Balancer
 ```
@@ -320,9 +357,49 @@ kubectl apply -f web-deployment.yaml
 ```
 
 ## Creating the api-service.yaml
-```
+
 > **Note**: In the kubernetes-config folder, create a new file named api-service.yaml
 
+● Deploy the events-api service:
+   ```
+   kubectl apply -f api-service.yaml
+   ```
+● Verify it was deployed:
+   ```
+   kubectl get service
+   ```
 
-```
+   NAME             TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+   events-api-svc   ClusterIP   10.110.57.225   <none>        8082/TCP   6s
+   kubernetes       ClusterIP   10.96.0.1       <none>        443/TCP    34m
 
+## Modify the web-deployment.yaml
+● Remember, the events-website service uses an environment variable
+(called SERVER) to know where to connect for the events-api service
+○ Environment variables can be set on a Kubernetes deployment
+○ In this case, the hostname can be set to the name of the events-api-svc
+● Edit your web-deployment.yaml file
+○ At the end of the file, add the three highlighted lines shown here:
+○ Be sure to note the indentation
+● Then reapply the file:
+kubectl apply -f web-deployment.yaml
+
+## Deploying the web-service.yaml
+● Deploy the events-web service:
+kubectl apply -f web-service.yaml
+● Verify it was deployed:
+kubectl get service
+
+   ```
+      NAME             TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+      events-api-svc   ClusterIP      10.110.57.225   <none>        8082/TCP       6m39s
+      events-web-svc   LoadBalancer   10.102.60.183   <pending>     80:30668/TCP   5s
+   ```
+
+## Clean Up
+● Stop the port forward:
+○ In the terminal window running the port forward, press CTRL+C to stop it
+○ Then run the following command to stop the tunnel:
+pkill -f "minikube tunnel"
+● There is no need to clean up the deployments, services, or pods
+○ Leave them running on your cluster
